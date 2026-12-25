@@ -1,0 +1,2 @@
+"use client";
+export default function AdminError({error,reset}:{error:Error&{digest?:string};reset:()=>void}){return <section className="admin-panel p-8 text-center"><h1 className="font-serif text-2xl font-bold">This admin page ran into a problem</h1><p className="mt-2 text-sm text-muted">{error.message||"Please retry the request."}</p><button onClick={reset} className="admin-button primary mt-5">Try again</button></section>}
