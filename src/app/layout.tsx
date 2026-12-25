@@ -9,7 +9,7 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "PAPAYA STORE | Natural Dates, Oats & Healthy Snacks",
+    default: "PAPAYA STORE | Natural Dates, Oats & Healthy Snacks .",
     template: "%s | PAPAYA STORE",
   },
   description:
@@ -87,10 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   };
 
   return (
-    <html
-      lang="en"
-      className="h-full antialiased"
-    >
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground selection:bg-brand selection:text-white">
         <script
           type="application/ld+json"
