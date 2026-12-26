@@ -578,13 +578,14 @@ export default function Navbar() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 border-t border-border p-4">
-            <button
-              type="button"
+            <Link
+              href="/account/wishlist"
+              onClick={() => setMobileMenuOpen(false)}
               className="flex h-[46px] items-center justify-center gap-2 rounded-xl border border-border bg-surface text-[13px] font-bold text-foreground"
             >
               <Heart className="h-[18px] w-[18px]" />
               Wishlist
-            </button>
+            </Link>
             <Link
               href="/cart"
               onClick={() => setMobileMenuOpen(false)}
