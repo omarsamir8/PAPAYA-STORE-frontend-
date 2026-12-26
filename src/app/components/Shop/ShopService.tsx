@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Heart,
@@ -30,14 +30,20 @@ type ApiResult<T> = {
   };
 };
 
-export default function ShopPage() {
+function ShopPageContent({
+  initialSearch,
+  initialCategory,
+}: {
+  initialSearch: string;
+  initialCategory: string;
+}) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [search, setSearch] = useState(initialSearch);
+  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState("popular");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -45,14 +51,6 @@ export default function ShopPage() {
   const [wishlistBusy, setWishlistBusy] = useState("");
   const [alert, setAlert] = useState<SweetAlertMessage | null>(null);
   const { productIds, toggle } = useWishlist();
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const params = new URLSearchParams(window.location.search);
-      setSearch(params.get("search") || "");
-      setCategory(params.get("category") || "");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
   useEffect(() => {
     let alive = true;
     api<ApiResult<{ categories: Category[] }>>("/category/getAll?limit=100", {
@@ -418,5 +416,19 @@ export default function ShopPage() {
       </div>
       <SweetAlert alert={alert} onClose={() => setAlert(null)} />
     </div>
+  );
+}
+
+export default function ShopPage() {
+  const searchParams = useSearchParams();
+  const search = searchParams.get("search") || "";
+  const category = searchParams.get("category") || "";
+
+  return (
+    <ShopPageContent
+      key={JSON.stringify([search, category])}
+      initialSearch={search}
+      initialCategory={category}
+    />
   );
 }

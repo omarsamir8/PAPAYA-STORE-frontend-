@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowRight,
   ChevronDown,
   ChevronRight,
-  ArrowRight,
   Heart,
+  LayoutGrid,
   LogIn,
   Menu,
   Search,
@@ -18,6 +19,18 @@ import {
   X,
 } from "lucide-react";
 import { api, getSessionUser, type ApiUser, type Product } from "@/lib/api";
+
+interface Category {
+  _id: string;
+  name: string;
+  slug: string;
+  productCount?: number;
+  active?: boolean;
+}
+
+interface CategoryResponse {
+  data: { categories: Category[] };
+}
 
 interface NavItem {
   label: string;
@@ -44,6 +57,10 @@ export default function Navbar() {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState("");
+  const [categoriesRetry, setCategoriesRetry] = useState(0);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -61,6 +78,29 @@ export default function Navbar() {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    let active = true;
+    api<CategoryResponse>("/category/getAll?limit=100", { auth: false })
+      .then((response) => {
+        if (active) setCategories((response.data.categories || []).filter((category) => category.active !== false));
+      })
+      .catch((error: unknown) => {
+        if (active) setCategoriesError(error instanceof Error ? error.message : "Could not load categories.");
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [categoriesRetry]);
+
+  const retryCategoryLoad = () => {
+    setCategoriesLoading(true);
+    setCategoriesError("");
+    setCategoriesRetry((retry) => retry + 1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -207,18 +247,70 @@ export default function Navbar() {
             className="hidden items-center gap-6 lg:flex xl:gap-8"
             aria-label="Main navigation"
           >
-            {navItems.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="flex items-center gap-1 text-[15px] font-semibold text-foreground transition-colors hover:text-brand"
-              >
-                <span>{item.label}</span>
-                {item.hasDropdown && (
-                  <ChevronDown className="w-3.5 h-3.5 text-ink-soft stroke-[2.2]" />
-                )}
-              </Link>
-            ))}
+            {navItems.map((item) =>
+              item.hasDropdown ? (
+                <div key={item.label} className="group relative">
+                  <Link
+                    href={item.href}
+                    className="flex items-center gap-1 text-[15px] font-semibold text-foreground transition-colors hover:text-brand"
+                  >
+                    <span>{item.label}</span>
+                    <ChevronDown className="w-3.5 h-3.5 text-ink-soft stroke-[2.2] transition-transform group-hover:rotate-180 group-focus-within:rotate-180" />
+                  </Link>
+                  <div className="invisible absolute left-1/2 top-full z-[80] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                    <div className="overflow-hidden rounded-[22px] border border-[#e9e5da] bg-[#fffdf9] p-3 shadow-[0_22px_60px_rgba(49,42,29,.18)]">
+                      <Link href="/shop" className="group/all flex items-center gap-3 rounded-[16px] bg-[linear-gradient(115deg,#f1f4e9,#fffdf9)] p-4 transition hover:bg-[#edf2e4]">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm"><LayoutGrid size={19} /></span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-[13px] font-bold text-[#37392f]">Shop all products</strong>
+                          <small className="mt-1 block text-[11px] text-[#858678]">Explore the full PAPAYA collection</small>
+                        </span>
+                        <ArrowRight size={16} className="text-[#738657] transition-transform group-hover/all:translate-x-1" />
+                      </Link>
+                      <div className="flex items-center justify-between px-2 pb-2 pt-4">
+                        <span className="text-[9px] font-extrabold tracking-[.16em] text-[#929385]">SHOP BY CATEGORY</span>
+                        {categories.length > 0 && <span className="text-[10px] text-[#929385]">{categories.length} collections</span>}
+                      </div>
+                      {categoriesLoading ? (
+                        <p className="px-2 py-4 text-xs text-[#858678]" role="status">Loading categories…</p>
+                      ) : categoriesError ? (
+                        <div className="flex items-center justify-between gap-3 px-2 py-3 text-xs text-[#9f4336]" role="alert">
+                          <span>{categoriesError}</span>
+                          <button type="button" onClick={retryCategoryLoad} className="shrink-0 font-bold underline">Try again</button>
+                        </div>
+                      ) : categories.length ? (
+                        <div className="grid grid-cols-2 gap-1">
+                          {categories.map((category) => (
+                            <Link
+                              key={category._id}
+                              href={`/shop?category=${encodeURIComponent(category.slug)}`}
+                              className="group/category flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-3 transition hover:bg-[#f3f5ed] focus-visible:bg-[#f3f5ed] focus-visible:outline-none"
+                            >
+                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#edf2e5] text-[#657c49]"><LayoutGrid size={15} /></span>
+                              <span className="min-w-0 flex-1">
+                                <strong className="block truncate text-[12px] font-semibold text-[#55584d] group-hover/category:text-[#52683a]">{category.name}</strong>
+                                {typeof category.productCount === "number" && <small className="mt-0.5 block text-[10px] text-[#929385]">{category.productCount} {category.productCount === 1 ? "product" : "products"}</small>}
+                              </span>
+                              <ChevronRight size={14} className="shrink-0 text-[#a0a18f] transition-transform group-hover/category:translate-x-0.5" />
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="px-2 py-4 text-xs text-[#858678]">No categories available yet.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="flex items-center gap-1 text-[15px] font-semibold text-foreground transition-colors hover:text-brand"
+                >
+                  <span>{item.label}</span>
+                </Link>
+              ),
+            )}
           </nav>
         </div>
 
@@ -444,18 +536,30 @@ export default function Navbar() {
                     </button>
                     {shopOpen && (
                       <div className="ml-3 border-l border-border pl-3">
-                        {["All Products", "Dates", "Chocolate", "Oats"].map(
-                          (label) => (
+                        <Link
+                          href="/shop"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block rounded-lg px-3 py-2.5 text-[14px] font-semibold text-foreground"
+                        >
+                          All Products
+                        </Link>
+                        {categoriesLoading ? (
+                          <p className="px-3 py-2.5 text-[13px] text-muted" role="status">Loading categories…</p>
+                        ) : categoriesError ? (
+                          <div className="px-3 py-2.5 text-[12px] text-[#9f4336]" role="alert">
+                            <p>{categoriesError}</p>
+                            <button type="button" onClick={retryCategoryLoad} className="mt-1 font-bold underline">Try again</button>
+                          </div>
+                        ) : categories.length ? categories.map((category) => (
                             <Link
-                              key={label}
-                              href="/shop"
+                              key={category._id}
+                              href={`/shop?category=${encodeURIComponent(category.slug)}`}
                               onClick={() => setMobileMenuOpen(false)}
                               className="block rounded-lg px-3 py-2.5 text-[14px] text-muted"
                             >
-                              {label}
+                              {category.name}
                             </Link>
-                          ),
-                        )}
+                          )) : <p className="px-3 py-2.5 text-[13px] text-muted">No categories available yet.</p>}
                       </div>
                     )}
                   </div>
