@@ -161,6 +161,16 @@ export default function Navbar() {
     setMobileMenuOpen(false);
     router.push(value ? `/shop?search=${encodeURIComponent(value)}` : "/shop");
   };
+
+  const openShopPage = (category = "") => {
+    sessionStorage.setItem(
+      "papaya-shop-refresh",
+      JSON.stringify({ category, openedAt: Date.now() }),
+    );
+    window.dispatchEvent(
+      new CustomEvent("papaya-shop-open", { detail: { category } }),
+    );
+  };
   const submitSearch = (event: React.FormEvent) => { event.preventDefault(); openSearchPage(); };
 
   return (
@@ -252,6 +262,7 @@ export default function Navbar() {
                 <div key={item.label} className="group relative">
                   <Link
                     href={item.href}
+                    onClick={() => openShopPage()}
                     className="flex items-center gap-1 text-[15px] font-semibold text-foreground transition-colors hover:text-brand"
                   >
                     <span>{item.label}</span>
@@ -259,7 +270,7 @@ export default function Navbar() {
                   </Link>
                   <div className="invisible absolute left-1/2 top-full z-[80] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
                     <div className="overflow-hidden rounded-[22px] border border-[#e9e5da] bg-[#fffdf9] p-3 shadow-[0_22px_60px_rgba(49,42,29,.18)]">
-                      <Link href="/shop" className="group/all flex items-center gap-3 rounded-[16px] bg-[linear-gradient(115deg,#f1f4e9,#fffdf9)] p-4 transition hover:bg-[#edf2e4]">
+                      <Link href="/shop" onClick={() => openShopPage()} className="group/all flex items-center gap-3 rounded-[16px] bg-[linear-gradient(115deg,#f1f4e9,#fffdf9)] p-4 transition hover:bg-[#edf2e4]">
                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm"><LayoutGrid size={19} /></span>
                         <span className="min-w-0 flex-1">
                           <strong className="block text-[13px] font-bold text-[#37392f]">Shop all products</strong>
@@ -284,6 +295,7 @@ export default function Navbar() {
                             <Link
                               key={category._id}
                               href={`/shop?category=${encodeURIComponent(category.slug)}`}
+                              onClick={() => openShopPage(category.slug)}
                               className="group/category flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-3 transition hover:bg-[#f3f5ed] focus-visible:bg-[#f3f5ed] focus-visible:outline-none"
                             >
                               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#edf2e5] text-[#657c49]"><LayoutGrid size={15} /></span>
@@ -538,7 +550,10 @@ export default function Navbar() {
                       <div className="ml-3 border-l border-border pl-3">
                         <Link
                           href="/shop"
-                          onClick={() => setMobileMenuOpen(false)}
+                          onClick={() => {
+                            openShopPage();
+                            setMobileMenuOpen(false);
+                          }}
                           className="block rounded-lg px-3 py-2.5 text-[14px] font-semibold text-foreground"
                         >
                           All Products
@@ -554,7 +569,10 @@ export default function Navbar() {
                             <Link
                               key={category._id}
                               href={`/shop?category=${encodeURIComponent(category.slug)}`}
-                              onClick={() => setMobileMenuOpen(false)}
+                              onClick={() => {
+                                openShopPage(category.slug);
+                                setMobileMenuOpen(false);
+                              }}
                               className="block rounded-lg px-3 py-2.5 text-[14px] text-muted"
                             >
                               {category.name}

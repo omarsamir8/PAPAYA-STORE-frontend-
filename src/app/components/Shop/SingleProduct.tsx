@@ -129,7 +129,7 @@ export default function ProductDetailsPage({ productId }: { productId: string })
         body: JSON.stringify({
           product: productId,
           rate: rating,
-          description: reviewText.trim(),
+          ...(reviewText.trim() ? { description: reviewText.trim() } : {}),
         }),
       });
       setReviewText("");
@@ -268,7 +268,9 @@ export default function ProductDetailsPage({ productId }: { productId: string })
                   <div className="my-4 flex gap-1 text-[#d29b37]">
                     {Array.from({ length: 5 }, (_, index) => <Star key={index} size={14} fill={index < review.rate ? "currentColor" : "none"} />)}
                   </div>
-                  <p className="text-sm leading-7 text-ink-soft">{review.description}</p>
+                  {review.description && (
+                    <p className="text-sm leading-7 text-ink-soft">{review.description}</p>
+                  )}
                 </article>
               )) : <p className="text-sm text-muted">No published reviews yet. Be the first to share your experience.</p>}
             </div>
@@ -281,8 +283,8 @@ export default function ProductDetailsPage({ productId }: { productId: string })
                 </select>
               </label>
               <label className="mt-3 grid gap-1 text-xs font-semibold">
-                Your experience
-                <textarea required minLength={5} maxLength={1000} rows={4} value={reviewText} onChange={(event) => setReviewText(event.target.value)} className="rounded-lg border border-border bg-background p-3 text-sm font-normal" />
+                Your experience <span className="font-normal text-muted">(optional)</span>
+                <textarea maxLength={1000} rows={4} value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="Add a few words if you want…" className="rounded-lg border border-border bg-background p-3 text-sm font-normal" />
               </label>
               <button disabled={reviewBusy} className="mt-3 flex h-10 w-full items-center justify-center rounded-lg bg-brand text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60">
                 {reviewBusy ? <LoaderCircle size={15} className="animate-spin" /> : "Submit review"}

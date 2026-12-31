@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "react-phone-number-input/style.css";
 
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 :root {
   --font-geist-sans: Arial, Helvetica, sans-serif;
   --font-geist-mono: "Courier New", monospace;

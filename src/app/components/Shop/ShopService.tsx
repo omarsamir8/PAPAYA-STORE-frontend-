@@ -30,6 +30,38 @@ type ApiResult<T> = {
   };
 };
 
+function getPageItems(currentPage: number, totalPages: number) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, "...", totalPages];
+  }
+
+  if (currentPage >= totalPages - 3) {
+    return [
+      1,
+      "...",
+      totalPages - 4,
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
+  }
+
+  return [
+    1,
+    "...",
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    "...",
+    totalPages,
+  ];
+}
+
 function ShopPageContent({
   initialSearch,
   initialCategory,
@@ -47,6 +79,8 @@ function ShopPageContent({
   const [sort, setSort] = useState("popular");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState("");
   const [wishlistBusy, setWishlistBusy] = useState("");
   const [alert, setAlert] = useState<SweetAlertMessage | null>(null);
@@ -81,20 +115,52 @@ function ShopPageContent({
           if (alive) {
             setProducts(r.data.products || []);
             setPages(r.pagination?.totalPages || 1);
+            setTotalProducts(r.pagination?.totalProducts || r.results || 0);
           }
         })
         .catch((e) => {
           if (alive) setError((e as Error).message);
         })
         .finally(() => {
-          if (alive) setLoading(false);
+          if (alive) {
+            window.setTimeout(() => {
+              if (alive) setLoading(false);
+            }, 550);
+          }
         });
     }, 180);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [page, search, category, sort]);
+  }, [page, search, category, sort, refreshKey]);
+  useEffect(() => {
+    const refreshShop = (event: Event) => {
+      const selectedCategory =
+        (event as CustomEvent<{ category?: string }>).detail?.category || "";
+
+      setSearch("");
+      setCategory(selectedCategory);
+      setSort("popular");
+      setPage(1);
+      setLoading(true);
+      setRefreshKey((key) => key + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const storedRefresh = sessionStorage.getItem("papaya-shop-refresh");
+    if (storedRefresh) {
+      sessionStorage.removeItem("papaya-shop-refresh");
+      refreshShop(
+        new CustomEvent("papaya-shop-open", {
+          detail: JSON.parse(storedRefresh) as { category?: string },
+        }),
+      );
+    }
+
+    window.addEventListener("papaya-shop-open", refreshShop);
+    return () => window.removeEventListener("papaya-shop-open", refreshShop);
+  }, []);
   const filteredProducts = useMemo(
     () =>
       sort === "price-asc" || sort === "price-desc"
@@ -248,24 +314,41 @@ function ShopPageContent({
           </div>
         )}
         {loading ? (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div
-                key={i}
-                className="animate-pulse overflow-hidden rounded-2xl border border-border bg-surface"
-              >
-                <div className="aspect-square bg-surface-soft" />
-                <div className="space-y-3 p-4">
-                  <div className="h-4 w-2/3 rounded bg-surface-soft" />
-                  <div className="h-4 w-1/3 rounded bg-surface-soft" />
+          <div aria-busy="true" aria-label="Loading products">
+            <p className="mb-4 flex items-center gap-2 text-xs text-muted" role="status">
+              <LoaderCircle size={14} className="animate-spin text-brand" />
+              Refreshing the PAPAYA collection…
+            </p>
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 12 }, (_, i) => (
+                <div
+                  key={i}
+                  className="animate-pulse overflow-hidden rounded-2xl border border-[#e9e5da] bg-[#fffdf9]"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#eeeae1]">
+                    <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/45 to-transparent animate-[shimmer_1.5s_infinite]" />
+                  </div>
+                  <div className="space-y-3 p-3.5 sm:p-4">
+                    <div className="h-2.5 w-1/3 rounded-full bg-[#e9e5da]" />
+                    <div className="h-4 w-4/5 rounded-full bg-[#e5e1d7]" />
+                    <div className="h-3 w-full rounded-full bg-[#eeeae1]" />
+                    <div className="h-3 w-2/3 rounded-full bg-[#eeeae1]" />
+                    <div className="mt-4 flex items-end justify-between border-t border-[#efede6] pt-3">
+                      <div className="space-y-2">
+                        <div className="h-2 w-10 rounded-full bg-[#eeeae1]" />
+                        <div className="h-4 w-16 rounded-full bg-[#e5e1d7]" />
+                      </div>
+                      <div className="h-9 w-20 rounded-full bg-[#dfe5d5]" />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         ) : filteredProducts.length ? (
           <>
             <p className="mb-4 text-xs text-muted">
-              {filteredProducts.length} products on this page
+              Showing {filteredProducts.length} of {totalProducts} products
             </p>
             <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {filteredProducts.map((product) => (
@@ -381,9 +464,38 @@ function ShopPageContent({
               >
                 Previous
               </button>
-              <span className="text-xs text-muted">
-                Page {page} of {pages}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {getPageItems(page, pages).map((item, index) => {
+                  if (typeof item !== "number") {
+                    return (
+                    <span
+                      key={`ellipsis-${index}`}
+                      className="grid h-9 min-w-9 place-items-center text-xs text-muted"
+                      aria-hidden="true"
+                    >
+                      ...
+                    </span>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setPage(item)}
+                      aria-label={`Go to page ${item}`}
+                      aria-current={item === page ? "page" : undefined}
+                      className={`grid h-9 min-w-9 place-items-center rounded-full border px-2 text-sm transition ${
+                        item === page
+                          ? "border-brand bg-brand text-white"
+                          : "border-border bg-surface hover:border-brand hover:text-brand"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 disabled={page >= pages}
                 onClick={() => setPage((p) => Math.min(pages, p + 1))}
