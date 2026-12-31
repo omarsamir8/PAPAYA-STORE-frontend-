@@ -70,9 +70,9 @@ export default function ReviewsSection() {
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!productId || !rating) {
+    if (!productId || !rating || description.trim().length < 5) {
       setFormError(
-        "Choose a product and select a rating.",
+        "Choose a product, select a rating, and write at least 5 characters.",
       );
       return;
     }
@@ -84,7 +84,7 @@ export default function ReviewsSection() {
         body: JSON.stringify({
           product: productId,
           rate: rating,
-          ...(description.trim() ? { description: description.trim() } : {}),
+          description: description.trim(),
         }),
       });
       setSubmitted(true);
@@ -195,9 +195,7 @@ export default function ReviewsSection() {
                     ))}
                   </span>
                 </div>
-                {review.description && (
-                  <p className="review-story-copy">{review.description}</p>
-                )}
+                <p className="review-story-copy">{review.description}</p>
                 <div className="review-product-link-wrap">
                   {review.product?._id ? (
                     <Link
@@ -378,10 +376,12 @@ export default function ReviewsSection() {
                   </small>
                 </fieldset>
                 <label htmlFor="review-description">
-                  Your review <span className="font-normal">(optional)</span>
+                  Your review <i>*</i>
                 </label>
                 <textarea
                   id="review-description"
+                  required
+                  minLength={5}
                   maxLength={1000}
                   rows={5}
                   value={description}
@@ -389,7 +389,7 @@ export default function ReviewsSection() {
                   placeholder="What did you think? Share details that might help another customer…"
                 />
                 <div className="review-form-meta">
-                  <span>Stars are enough if you prefer</span>
+                  <span>At least 5 characters</span>
                   <span>{description.length}/1000</span>
                 </div>
                 {formError && (
